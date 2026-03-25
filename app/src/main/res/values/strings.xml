@@ -1,3 +1,12 @@
 <resources>
     <string name="app_name">ExercisesTracker</string>
+    <string name="add_exercise">Add Exercise</string>
+    <string name="exercise_name">Exercise Name</string>
+    <string name="reps">Reps</string>
+    <string name="weight_kg">Weight (kg)</string>
+    <string name="log_exercise">Log Exercise</string>
+    <string name="update_exercise">Update Exercise</string>
+    <string name="delete">Delete</string>
+    <string name="days_active">Days Active</string>
+    <string name="welcome_suggestion">Welcome! Log your first workout to start your streak.</string>
 </resources>
