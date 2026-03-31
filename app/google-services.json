@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "105587052474",
+    "project_id": "restaurant-review-b4a73",
+    "storage_bucket": "restaurant-review-b4a73.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:105587052474:android:eb92013f89deb89b2ad783",
+        "android_client_info": {
+          "package_name": "com.example.restaurantreviewing"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBcSvT3K1dCCJk8Jk0YPJIWlMsKeMeWuv0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
