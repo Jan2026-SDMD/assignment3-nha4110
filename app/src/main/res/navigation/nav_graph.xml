@@ -35,6 +35,17 @@
         android:id="@+id/restaurantDetailFragment"
         android:name="com.example.restaurantreviewing.ui.RestaurantDetailFragment"
         android:label="Restaurant Detail"
-        tools:layout="@layout/fragment_restaurant_detail" />
+        tools:layout="@layout/fragment_restaurant_detail">
+
+        <action
+            android:id="@+id/action_restaurantDetailFragment_to_bookingFragment"
+            app:destination="@id/bookingFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/bookingFragment"
+        android:name="com.example.restaurantreviewing.ui.BookingFragment"
+        android:label="Book a Table"
+        tools:layout="@layout/fragment_booking" />
 
 </navigation>

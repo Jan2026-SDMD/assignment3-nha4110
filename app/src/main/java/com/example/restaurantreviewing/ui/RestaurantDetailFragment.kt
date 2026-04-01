@@ -1,12 +1,13 @@
 package com.example.restaurantreviewing.ui
 
-import android.annotation.SuppressLint
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.example.restaurantreviewing.R
 import com.example.restaurantreviewing.adapter.DishAdapter
 import com.example.restaurantreviewing.databinding.FragmentRestaurantDetailBinding
 import com.example.restaurantreviewing.model.Dish
@@ -26,19 +27,34 @@ class RestaurantDetailFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        val restaurantId = arguments?.getString("restaurantId") ?: return
+
+        // 1. Back Button Logic
+        binding.btnBack.setOnClickListener {
+            findNavController().popBackStack()
+        }
+
+        // 2. Navigation to Booking Page (Passes Data to Page 4)
+        binding.btnBooking.setOnClickListener {
+            val bundle = Bundle().apply {
+                putString("restaurantId", restaurantId)
+                putString("restaurantName", binding.tvName.text.toString())
+            }
+            findNavController().navigate(R.id.action_restaurantDetailFragment_to_bookingFragment, bundle)
+        }
+
+        // 3. Setup RecyclerView for Dishes
         binding.rvDishes.layoutManager = LinearLayoutManager(requireContext())
 
-        // Get the ID passed from HomeFragment
-        val restaurantId = arguments?.getString("restaurantId") ?: "res01"
-
+        // 4. Load Data from Firebase
         loadRestaurantData(restaurantId)
         loadDishes(restaurantId)
     }
 
     private fun loadRestaurantData(id: String) {
         val ref = FirebaseDatabase.getInstance(dbUrl).getReference("restaurants").child(id)
-        ref.addValueEventListener(object : ValueEventListener {
-            @SuppressLint("DiscouragedApi")
+        ref.addListenerForSingleValueEvent(object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 val restaurant = snapshot.getValue(Restaurant::class.java)
                 restaurant?.let {
@@ -47,8 +63,17 @@ class RestaurantDetailFragment : Fragment() {
                     binding.tvRating.text = "⭐ ${it.rating}"
                     binding.tvReviews.text = "(${it.reviewCount} reviews)"
 
-                    val imageId = resources.getIdentifier(it.imageResName, "drawable", requireContext().packageName)
-                    if (imageId != 0) binding.restaurantBanner.setImageResource(imageId)
+                    // Dynamic image loading from Drawables
+                    val context = requireContext()
+                    val imageId = context.resources.getIdentifier(
+                        it.imageResName, "drawable", context.packageName
+                    )
+
+                    if (imageId != 0) {
+                        binding.restaurantBanner.setImageResource(imageId)
+                    } else {
+                        binding.restaurantBanner.setImageResource(R.drawable.ic_launcher_background)
+                    }
                 }
             }
             override fun onCancelled(error: DatabaseError) {}
@@ -56,27 +81,19 @@ class RestaurantDetailFragment : Fragment() {
     }
 
     private fun loadDishes(restaurantId: String) {
-        // Pointing to the new nested structure: dishes -> res01
-        val ref = FirebaseDatabase.getInstance(dbUrl)
-            .getReference("dishes")
-            .child(restaurantId)
-
+        val ref = FirebaseDatabase.getInstance(dbUrl).getReference("dishes").child(restaurantId)
         ref.addValueEventListener(object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 val dishList = mutableListOf<Dish>()
-                if (snapshot.exists()) {
-                    for (child in snapshot.children) {
-                        val dish = child.getValue(Dish::class.java)
-                        if (dish != null) {
-                            dishList.add(dish)
-                        }
+                snapshot.children.forEach { child ->
+                    child.getValue(Dish::class.java)?.let { dish ->
+                        dishList.add(dish)
                     }
                 }
-                binding.rvDishes.adapter = DishAdapter(dishList) { _ -> }
+                // Update the Adapter with formatted price logic
+                binding.rvDishes.adapter = DishAdapter(dishList) { /* Optional: handle dish clicks */ }
             }
-            override fun onCancelled(error: DatabaseError) {
-                android.util.Log.e("FirebaseError", error.message)
-            }
+            override fun onCancelled(error: DatabaseError) {}
         })
     }
 

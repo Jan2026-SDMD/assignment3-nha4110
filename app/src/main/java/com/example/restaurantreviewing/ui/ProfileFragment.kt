@@ -14,8 +14,10 @@ import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.restaurantreviewing.R
+import com.example.restaurantreviewing.adapter.BookingAdapter
 import com.example.restaurantreviewing.adapter.RestaurantAdapter
 import com.example.restaurantreviewing.databinding.FragmentProfileBinding
+import com.example.restaurantreviewing.model.Booking
 import com.example.restaurantreviewing.model.Restaurant
 import com.google.android.material.tabs.TabLayout
 import com.google.firebase.database.DataSnapshot
@@ -32,6 +34,7 @@ class ProfileFragment : Fragment() {
 
     private var favoriteIds = mutableSetOf<String>()
     private var favoriteRestaurants = mutableListOf<Restaurant>()
+    private var userBookings = mutableListOf<Booking>()
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentProfileBinding.inflate(inflater, container, false)
@@ -56,6 +59,7 @@ class ProfileFragment : Fragment() {
         if (userName != null && userEmail != null) {
             showProfile(userName)
             loadUserFavorites(userEmail)
+            loadUserBookings(userEmail)
         } else {
             showSignup()
         }
@@ -63,14 +67,29 @@ class ProfileFragment : Fragment() {
 
     private fun loadUserFavorites(email: String) {
         val userId = email.replace(".", "_").replace("@", "_")
-        val database = FirebaseDatabase.getInstance(dbUrl)
-
-        database.getReference("users").child(userId).child("favorites")
+        FirebaseDatabase.getInstance(dbUrl).getReference("users").child(userId).child("favorites")
             .addValueEventListener(object : ValueEventListener {
                 override fun onDataChange(snapshot: DataSnapshot) {
                     favoriteIds.clear()
                     snapshot.children.forEach { it.key?.let { id -> favoriteIds.add(id) } }
                     loadRestaurantDetails()
+                }
+                override fun onCancelled(error: DatabaseError) {}
+            })
+    }
+
+    private fun loadUserBookings(email: String) {
+        FirebaseDatabase.getInstance(dbUrl).getReference("bookings")
+            .orderByChild("userEmail").equalTo(email)
+            .addValueEventListener(object : ValueEventListener {
+                override fun onDataChange(snapshot: DataSnapshot) {
+                    userBookings.clear()
+                    snapshot.children.forEach { child ->
+                        child.getValue(Booking::class.java)?.let { userBookings.add(it) }
+                    }
+                    if (binding.profileTabs.selectedTabPosition == 1) {
+                        showTabContent("bookings")
+                    }
                 }
                 override fun onCancelled(error: DatabaseError) {}
             })
@@ -124,12 +143,17 @@ class ProfileFragment : Fragment() {
                     binding.tvEmptyMessage.visibility = View.VISIBLE
                 } else {
                     binding.rvProfileData.visibility = View.VISIBLE
-                    updateAdapter(favoriteRestaurants)
+                    updateFavoriteAdapter(favoriteRestaurants)
                 }
             }
             "bookings" -> {
-                binding.tvEmptyMessage.setText(R.string.no_bookings)
-                binding.tvEmptyMessage.visibility = View.VISIBLE
+                if (userBookings.isEmpty()) {
+                    binding.tvEmptyMessage.setText(R.string.no_bookings)
+                    binding.tvEmptyMessage.visibility = View.VISIBLE
+                } else {
+                    binding.rvProfileData.visibility = View.VISIBLE
+                    binding.rvProfileData.adapter = BookingAdapter(userBookings)
+                }
             }
             "settings" -> {
                 binding.layoutSettings.visibility = View.VISIBLE
@@ -137,10 +161,9 @@ class ProfileFragment : Fragment() {
         }
     }
 
-    private fun updateAdapter(list: List<Restaurant>) {
+    private fun updateFavoriteAdapter(list: List<Restaurant>) {
         binding.rvProfileData.adapter = RestaurantAdapter(list, { restaurant ->
             val bundle = Bundle().apply { putString("restaurantId", restaurant.id) }
-            // If the error persists, check your nav_graph.xml for this ID
             findNavController().navigate(R.id.action_profileFragment_to_restaurantDetailFragment, bundle)
         }, { restaurant ->
             handleFavoriteRemoval(restaurant)
@@ -167,9 +190,7 @@ class ProfileFragment : Fragment() {
             val pass = binding.etRegPassword.text.toString()
             val confirm = binding.etRegConfirm.text.toString()
 
-            if (validateSignup(name, email, pass, confirm)) {
-                registerUser(name, email, pass)
-            }
+            if (validateSignup(name, email, pass, confirm)) registerUser(name, email, pass)
         }
 
         binding.btnDoLogin.setOnClickListener {
@@ -180,6 +201,8 @@ class ProfileFragment : Fragment() {
 
         binding.btnLogout.setOnClickListener {
             requireActivity().getSharedPreferences("UserSession", Context.MODE_PRIVATE).edit { clear() }
+            userBookings.clear()
+            favoriteRestaurants.clear()
             showSignup()
         }
 
@@ -193,26 +216,26 @@ class ProfileFragment : Fragment() {
 
     private fun loginUser(email: String, pass: String) {
         val userId = email.replace(".", "_").replace("@", "_")
-        val ref = FirebaseDatabase.getInstance(dbUrl).getReference("users").child(userId)
-        ref.get().addOnSuccessListener { snapshot ->
-            if (snapshot.exists() && snapshot.child("password").value.toString() == pass) {
-                val name = snapshot.child("username").value.toString()
-                saveUserSession(name, email)
-                toast("Welcome back!")
-            } else {
-                toast("Invalid credentials")
+        FirebaseDatabase.getInstance(dbUrl).getReference("users").child(userId).get()
+            .addOnSuccessListener { snapshot ->
+                if (snapshot.exists() && snapshot.child("password").value.toString() == pass) {
+                    val name = snapshot.child("username").value.toString()
+                    saveUserSession(name, email)
+                    toast("Welcome back!")
+                } else {
+                    toast("Invalid credentials")
+                }
             }
-        }
     }
 
     private fun registerUser(name: String, email: String, pass: String) {
         val userId = email.replace(".", "_").replace("@", "_")
-        val ref = FirebaseDatabase.getInstance(dbUrl).getReference("users").child(userId)
         val userData = mapOf("username" to name, "email" to email, "password" to pass)
-        ref.setValue(userData).addOnSuccessListener {
-            toast("Success! Please login.")
-            showLogin()
-        }
+        FirebaseDatabase.getInstance(dbUrl).getReference("users").child(userId).setValue(userData)
+            .addOnSuccessListener {
+                toast("Success! Please login.")
+                showLogin()
+            }
     }
 
     private fun saveUserSession(name: String, email: String) {
@@ -222,6 +245,7 @@ class ProfileFragment : Fragment() {
         }
         showProfile(name)
         loadUserFavorites(email)
+        loadUserBookings(email)
     }
 
     private fun validateSignup(name: String, email: String, pass: String, confirm: String): Boolean {
@@ -251,7 +275,6 @@ class ProfileFragment : Fragment() {
     }
 
     private fun showProfile(name: String) {
-        // Corrected to use a resource with placeholder
         binding.tvPageTitle.text = getString(R.string.welcome_user, name)
         binding.layoutSignup.visibility = View.GONE
         binding.layoutLogin.visibility = View.GONE
