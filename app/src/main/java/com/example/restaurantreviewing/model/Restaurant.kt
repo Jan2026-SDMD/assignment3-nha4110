@@ -4,11 +4,12 @@ import com.google.firebase.database.IgnoreExtraProperties
 
 @IgnoreExtraProperties
 data class Restaurant(
-    val id: String = "",
-    val name: String = "",
-    val rating: Double = 0.0,
-    val reviewCount: Int = 0,
-    val location: String = "",
-    val isChain: Boolean = false,
-    val imageResName: String = "ic_launcher_background" // matches drawable filename
+    var id: String = "",
+    var name: String = "",
+    var location: String = "",
+    var rating: Double = 0.0,
+    var reviewCount: Int = 0,
+    var imageResName: String = "",
+    var isChain: Boolean = false,
+    var isFavorite: Boolean = false // Ensure this matches the error
 )

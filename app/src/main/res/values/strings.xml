@@ -1,3 +1,22 @@
 <resources>
     <string name="app_name">RestaurantReviewing</string>
+    <string name="sign_up">Sign Up</string>
+    <string name="login">Login</string>
+    <string name="username">Username</string>
+    <string name="email">Email</string>
+    <string name="password">Password</string>
+    <string name="confirm_password">Confirm Password</string>
+    <string name="submit">Submit</string>
+    <string name="logout">Logout</string>
+    <string name="account_settings">Account Settings</string>
+    <string name="have_account_login">Have an account? Login</string>
+    <string name="no_account_signup">Don\'t have an account? Sign Up</string>
+    <string name="welcome_user">Welcome, %1$s</string>
+    <string name="favs">Favorites</string>
+    <string name="bookings">Bookings</string>
+    <string name="settings">Settings</string>
+    <string name="no_favs">You have no liked restaurants yet</string>
+    <string name="no_bookings">No bookings of any restaurant yet</string>
+    <string name="back_button">Back Button</string>
+    <string name="toggle_theme">Toggle Dark Mode</string>
 </resources>

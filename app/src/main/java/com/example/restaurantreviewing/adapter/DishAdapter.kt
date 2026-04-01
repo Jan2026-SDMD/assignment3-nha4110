@@ -11,35 +11,36 @@ import com.example.restaurantreviewing.model.Dish
 
 class DishAdapter(
     private val dishes: List<Dish>,
-    private val onDishClick: (Dish) -> Unit // Click listener for the Detail View
-) : RecyclerView.Adapter<DishAdapter.DishViewHolder>() {
+    private val onDishClick: (Dish) -> Unit
+) : RecyclerView.Adapter<DishAdapter.MenuViewHolder>() {
 
-    class DishViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+    class MenuViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val name: TextView = view.findViewById(R.id.tv_menu_dish_name)
         val desc: TextView = view.findViewById(R.id.tv_menu_dish_desc)
         val price: TextView = view.findViewById(R.id.tv_menu_dish_price)
         val image: ImageView = view.findViewById(R.id.iv_menu_dish_image)
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): DishViewHolder {
-        val view = LayoutInflater.from(parent.context)
-            .inflate(R.layout.item_dish_menu, parent, false)
-        return DishViewHolder(view)
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): MenuViewHolder {
+        val view = LayoutInflater.from(parent.context).inflate(R.layout.item_dish_menu, parent, false)
+        return MenuViewHolder(view)
     }
 
-    override fun onBindViewHolder(holder: DishViewHolder, position: Int) {
+    override fun onBindViewHolder(holder: MenuViewHolder, position: Int) {
         val dish = dishes[position]
 
-        holder.name.text = dish.name
-        // Use your helper function for the 30-char limit
+        holder.name.text = dish.name ?: "Unknown Dish"
+        holder.price.text = "${dish.price ?: 0} VND"
         holder.desc.text = dish.getShortDescription()
-        holder.price.text = "${dish.price} VND"
 
-        // Load image from resources
         val context = holder.itemView.context
-        val imageId = context.resources.getIdentifier(dish.imageResName, "drawable", context.packageName)
+        val imgName = if (dish.imageResName.isNullOrEmpty()) "ic_launcher_background" else dish.imageResName
+        val imageId = context.resources.getIdentifier(imgName, "drawable", context.packageName)
+
         if (imageId != 0) {
             holder.image.setImageResource(imageId)
+        } else {
+            holder.image.setImageResource(R.drawable.ic_launcher_background)
         }
 
         holder.itemView.setOnClickListener { onDishClick(dish) }

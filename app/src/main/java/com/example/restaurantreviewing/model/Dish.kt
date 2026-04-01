@@ -1,24 +1,19 @@
 package com.example.restaurantreviewing.model
 
 import com.google.firebase.database.IgnoreExtraProperties
+import com.google.firebase.database.PropertyName
 
 @IgnoreExtraProperties
 data class Dish(
-    val id: String = "",
-    val restaurantId: String = "",
-    val name: String = "",
-    val description: String = "",
-    val price: Long = 0,
-    val rating: Double = 0.0,
-    val imageResName: String = "ic_launcher_background",
-    val isFavorite: Boolean = false
+    @get:PropertyName("id") @set:PropertyName("id") var id: String? = "",
+    @get:PropertyName("name") @set:PropertyName("name") var name: String? = "",
+    @get:PropertyName("description") @set:PropertyName("description") var description: String? = "",
+    @get:PropertyName("price") @set:PropertyName("price") var price: Long? = 0L,
+    @get:PropertyName("rating") @set:PropertyName("rating") var rating: Any? = null,
+    @get:PropertyName("imageResName") @set:PropertyName("imageResName") var imageResName: String? = ""
 ) {
-    // Helper function to handle your "30 character limit" requirement for the list view
     fun getShortDescription(): String {
-        return if (description.length > 30) {
-            description.take(30) + "..."
-        } else {
-            description
-        }
+        val desc = description ?: ""
+        return if (desc.length > 30) desc.take(30) + "..." else desc
     }
 }

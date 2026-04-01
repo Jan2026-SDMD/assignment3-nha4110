@@ -1,5 +1,6 @@
 package com.example.restaurantreviewing.ui
 
+import android.annotation.SuppressLint
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -9,17 +10,13 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.restaurantreviewing.adapter.DishAdapter
 import com.example.restaurantreviewing.databinding.FragmentRestaurantDetailBinding
 import com.example.restaurantreviewing.model.Dish
-import com.google.firebase.database.FirebaseDatabase
-import com.google.firebase.database.DataSnapshot
-import com.google.firebase.database.DatabaseError
-import com.google.firebase.database.ValueEventListener
+import com.example.restaurantreviewing.model.Restaurant
+import com.google.firebase.database.*
 
 class RestaurantDetailFragment : Fragment() {
 
     private var _binding: FragmentRestaurantDetailBinding? = null
     private val binding get() = _binding!!
-
-    // Use your specific Singapore RTDB URL
     private val dbUrl = "https://restaurant-review-b4a73-default-rtdb.asia-southeast1.firebasedatabase.app"
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -29,38 +26,56 @@ class RestaurantDetailFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-
-        // Initialize RecyclerView with empty list to avoid crashes
         binding.rvDishes.layoutManager = LinearLayoutManager(requireContext())
 
-        val restaurantId = "res01"
+        // Get the ID passed from HomeFragment
+        val restaurantId = arguments?.getString("restaurantId") ?: "res01"
+
+        loadRestaurantData(restaurantId)
         loadDishes(restaurantId)
     }
 
-    private fun loadDishes(id: String) {
-        // We look in top-level "dishes" and filter by "restaurantId"
-        val ref = FirebaseDatabase.getInstance(dbUrl).getReference("dishes")
-        val query = ref.orderByChild("restaurantId").equalTo(id)
+    private fun loadRestaurantData(id: String) {
+        val ref = FirebaseDatabase.getInstance(dbUrl).getReference("restaurants").child(id)
+        ref.addValueEventListener(object : ValueEventListener {
+            @SuppressLint("DiscouragedApi")
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val restaurant = snapshot.getValue(Restaurant::class.java)
+                restaurant?.let {
+                    binding.tvName.text = it.name
+                    binding.tvLocationInfo.text = it.location
+                    binding.tvRating.text = "⭐ ${it.rating}"
+                    binding.tvReviews.text = "(${it.reviewCount} reviews)"
 
-        query.addValueEventListener(object : ValueEventListener {
+                    val imageId = resources.getIdentifier(it.imageResName, "drawable", requireContext().packageName)
+                    if (imageId != 0) binding.restaurantBanner.setImageResource(imageId)
+                }
+            }
+            override fun onCancelled(error: DatabaseError) {}
+        })
+    }
+
+    private fun loadDishes(restaurantId: String) {
+        // Pointing to the new nested structure: dishes -> res01
+        val ref = FirebaseDatabase.getInstance(dbUrl)
+            .getReference("dishes")
+            .child(restaurantId)
+
+        ref.addValueEventListener(object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 val dishList = mutableListOf<Dish>()
                 if (snapshot.exists()) {
                     for (child in snapshot.children) {
                         val dish = child.getValue(Dish::class.java)
-                        dish?.let { dishList.add(it) }
+                        if (dish != null) {
+                            dishList.add(dish)
+                        }
                     }
                 }
-
-                // Set the adapter with the click listener
-                binding.rvDishes.adapter = DishAdapter(dishList) { selectedDish ->
-                    // Here you would navigate to the full Dish Detail View
-                    // findNavController().navigate(...)
-                }
+                binding.rvDishes.adapter = DishAdapter(dishList) { _ -> }
             }
-
             override fun onCancelled(error: DatabaseError) {
-                // Connection failed
+                android.util.Log.e("FirebaseError", error.message)
             }
         })
     }
