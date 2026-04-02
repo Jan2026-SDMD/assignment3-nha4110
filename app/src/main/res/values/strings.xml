@@ -26,7 +26,8 @@
     <string name="desc_play_icon">Play icon</string>
     <string name="desc_restaurant_banner">Restaurant banner image</string>
     <string name="btn_back_desc">Navigate back to previous screen</string>
-    <string name="toggle_theme">Toggle Dark Mode</string>
+    <string name="toggle_theme">Toggle Theme</string>
+    <string name="user_profile_image">Profile Picture</string>
 
     <string name="date_format">%1$d/%2$d/%3$d</string>
     <string name="time_format">%1$02d:%2$02d</string>
@@ -42,18 +43,23 @@
     <string name="btn_confirm_booking">Confirm Reservation</string>
     <string name="autofill_none">none</string>
 
-    <string name="label_select_month">Select Month</string>
-    <string name="label_select_time">Select Arrival Time</string>
-    <string name="time_hour_label">Hour</string>
-    <string name="time_minute_label">Minute</string>
+    <string name="welcome_back">Welcome back!</string>
+    <string name="invalid_credentials">Invalid credentials</string>
+    <string name="signup_success">Success! Please login.</string>
+    <string name="error_username_alpha">Username: Alphanumeric only</string>
+    <string name="error_invalid_email">Invalid Email</string>
+    <string name="error_password_requirement">Password needs letters &amp; numbers</string>
+    <string name="error_password_match">Passwords don\'t match</string>
+    <string name="settings_label_username">Username: %1$s</string>
+    <string name="settings_label_email">Email: %1$s</string>
+    <string name="user_info_header">User Information</string>
+    <string name="reservation_summary">Reservation for: %1$s at %2$s</string>
+
+    <string name="btn_set_time">Set Time</string>
+
     <string name="label_select_day">Select Day (April 2026)</string>
+
     <string name="label_day">Day</string>
     <string name="label_hour">Hour</string>
     <string name="label_min">Min</string>
-    <string name="label_time_separator">:</string>
-
-    <string name="reservation_summary">Reservation: %1$s at %2$s</string>
-    <string name="label_time_title">Select Time</string>
-    <string name="btn_set_time">Set Time</string>
-
 </resources>

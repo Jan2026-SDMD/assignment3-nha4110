@@ -10,11 +10,11 @@
         android:name="com.example.restaurantreviewing.ui.HomeFragment"
         android:label="Home"
         tools:layout="@layout/fragment_home">
-
         <action
             android:id="@+id/action_homeFragment_to_profileFragment"
-            app:destination="@id/profileFragment" />
-
+            app:destination="@id/profileFragment"
+            app:enterAnim="@anim/nav_default_enter_anim"
+            app:exitAnim="@anim/nav_default_exit_anim" />
         <action
             android:id="@+id/action_homeFragment_to_restaurantDetailFragment"
             app:destination="@id/restaurantDetailFragment" />
@@ -25,10 +25,12 @@
         android:name="com.example.restaurantreviewing.ui.ProfileFragment"
         android:label="Profile"
         tools:layout="@layout/fragment_profile">
-
         <action
             android:id="@+id/action_profileFragment_to_restaurantDetailFragment"
             app:destination="@id/restaurantDetailFragment" />
+        <action
+            android:id="@+id/action_profileFragment_to_bookingFragment"
+            app:destination="@id/bookingFragment" />
     </fragment>
 
     <fragment
@@ -36,7 +38,6 @@
         android:name="com.example.restaurantreviewing.ui.RestaurantDetailFragment"
         android:label="Restaurant Detail"
         tools:layout="@layout/fragment_restaurant_detail">
-
         <action
             android:id="@+id/action_restaurantDetailFragment_to_bookingFragment"
             app:destination="@id/bookingFragment" />
@@ -46,6 +47,17 @@
         android:id="@+id/bookingFragment"
         android:name="com.example.restaurantreviewing.ui.BookingFragment"
         android:label="Book a Table"
-        tools:layout="@layout/fragment_booking" />
+        tools:layout="@layout/fragment_booking">
+        <argument
+            android:name="bookingId"
+            app:argType="string"
+            android:defaultValue="@null"
+            app:nullable="true" />
+        <argument
+            android:name="restaurantId"
+            app:argType="string"
+            android:defaultValue="@null"
+            app:nullable="true" />
+    </fragment>
 
 </navigation>

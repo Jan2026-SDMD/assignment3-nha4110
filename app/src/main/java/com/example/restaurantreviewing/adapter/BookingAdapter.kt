@@ -8,25 +8,39 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.restaurantreviewing.R
 import com.example.restaurantreviewing.model.Booking
 
-class BookingAdapter(private val bookings: List<Booking>) :
-    RecyclerView.Adapter<BookingAdapter.BookingVH>() {
+class BookingAdapter(
+    private val bookings: List<Booking>,
+    private val onBookingClick: (Booking) -> Unit
+) : RecyclerView.Adapter<BookingAdapter.BookingVH>() {
 
+    // Update the ViewHolder to find the IDs from your new item_booking.xml
     class BookingVH(view: View) : RecyclerView.ViewHolder(view) {
-        val tvName: TextView = view.findViewById(android.R.id.text1)
-        val tvDetails: TextView = view.findViewById(android.R.id.text2)
+        val tvResName: TextView = view.findViewById(R.id.tv_res_name)
+        val tvDate: TextView = view.findViewById(R.id.tv_date)
+        val tvTime: TextView = view.findViewById(R.id.tv_time)
+        val tvGuests: TextView = view.findViewById(R.id.tv_guests)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): BookingVH {
-        // Using a simple built-in Android layout for now to keep it clean
+        // Inflate your custom layout instead of simple_list_item_2
         val view = LayoutInflater.from(parent.context)
-            .inflate(android.R.layout.simple_list_item_2, parent, false)
+            .inflate(R.layout.item_booking, parent, false)
         return BookingVH(view)
     }
 
     override fun onBindViewHolder(holder: BookingVH, position: Int) {
         val booking = bookings[position]
-        holder.tvName.text = booking.restaurantName
-        holder.tvDetails.text = "${booking.date} at ${booking.time} (${booking.guests} guests)"
+        val context = holder.itemView.context
+
+        // Bind data to your specific TextViews
+        holder.tvResName.text = booking.restaurantName
+        holder.tvDate.text = booking.date
+        holder.tvTime.text = booking.time
+
+        // Use a string resource for guests (e.g., "%d Guests")
+        holder.tvGuests.text = context.getString(R.string.label_guests, booking.guests)
+
+        holder.itemView.setOnClickListener { onBookingClick(booking) }
     }
 
     override fun getItemCount() = bookings.size

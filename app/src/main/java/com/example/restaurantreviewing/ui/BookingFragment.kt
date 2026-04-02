@@ -36,14 +36,11 @@ class BookingFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        // 1. Check Login State immediately
         val sharedPref = requireActivity().getSharedPreferences("UserSession", Context.MODE_PRIVATE)
         val userEmail = sharedPref.getString("userEmail", null)
 
         if (userEmail == null) {
             Toast.makeText(context, "Please login to book a table", Toast.LENGTH_LONG).show()
-            // Optional: Auto-navigate to profile if they aren't logged in
-            // findNavController().navigate(R.id.profileFragment)
         }
 
         binding.rvCalendarGrid.layoutManager = GridLayoutManager(context, 7)
@@ -59,15 +56,20 @@ class BookingFragment : Fragment() {
         binding.btnBackBooking.setOnClickListener { findNavController().popBackStack() }
 
         binding.btnConfirmBooking.setOnClickListener {
+            // Retrieve data passed from ProfileFragment or RestaurantDetail
             val resId = arguments?.getString("restaurantId") ?: ""
             val resName = arguments?.getString("restaurantName") ?: ""
-            saveBooking(resId, resName)
+            val existingBookingId = arguments?.getString("bookingId")
+
+            saveBooking(resId, resName, existingBookingId)
         }
     }
 
     private fun showTimePickerDialog(day: Int) {
         val dialog = BottomSheetDialog(requireContext())
-        val dialogView = layoutInflater.inflate(R.layout.dialog_time_picker, null, false)
+
+        // FIX: Pass the container as the root to resolve layout parameter warnings
+        val dialogView = layoutInflater.inflate(R.layout.dialog_time_picker, binding.root as? ViewGroup, false)
 
         val npHour = dialogView.findViewById<NumberPicker>(R.id.np_hour).apply {
             minValue = 0; maxValue = 23; value = 18
@@ -80,6 +82,7 @@ class BookingFragment : Fragment() {
             selectedTime = String.format(Locale.US, "%02d:%02d", npHour.value, npMin.value)
             selectedDate = String.format(Locale.US, "%02d/04/2026", day)
 
+            // FIX: This will now find the string we added to strings.xml
             binding.tvSelectedDateDisplay.text = getString(R.string.reservation_summary, selectedDate, selectedTime)
             dialog.dismiss()
         }
@@ -88,8 +91,7 @@ class BookingFragment : Fragment() {
         dialog.show()
     }
 
-    private fun saveBooking(resId: String, resName: String) {
-        // 2. Retrieve the actual email from the same session used in ProfileFragment
+    private fun saveBooking(resId: String, resName: String, existingBookingId: String?) {
         val sharedPref = requireActivity().getSharedPreferences("UserSession", Context.MODE_PRIVATE)
         val userEmail = sharedPref.getString("userEmail", null)
 
@@ -105,13 +107,24 @@ class BookingFragment : Fragment() {
 
         val guests = binding.sliderGuests.value.toInt()
         val ref = FirebaseDatabase.getInstance(dbUrl).getReference("bookings")
-        val bookingId = ref.push().key ?: return
 
-        // 3. Use the real email from the session
-        val newBooking = Booking(bookingId, resId, resName, selectedDate, selectedTime, guests, userEmail)
+        // LOGIC: If existingBookingId is null, create a new push key.
+        // If it is NOT null, use the existing ID to update the record.
+        val finalBookingId = existingBookingId ?: ref.push().key ?: return
 
-        ref.child(bookingId).setValue(newBooking).addOnSuccessListener {
-            Toast.makeText(context, getString(R.string.booking_success), Toast.LENGTH_SHORT).show()
+        val bookingUpdate = Booking(
+            finalBookingId,
+            resId,
+            resName,
+            selectedDate,
+            selectedTime,
+            guests,
+            userEmail
+        )
+
+        ref.child(finalBookingId).setValue(bookingUpdate).addOnSuccessListener {
+            val msg = if (existingBookingId != null) "Booking Updated!" else getString(R.string.booking_success)
+            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
             findNavController().popBackStack()
         }.addOnFailureListener {
             Toast.makeText(context, "Database Error: ${it.message}", Toast.LENGTH_SHORT).show()

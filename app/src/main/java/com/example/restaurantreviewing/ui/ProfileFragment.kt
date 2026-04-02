@@ -45,6 +45,7 @@ class ProfileFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         binding.rvProfileData.layoutManager = LinearLayoutManager(requireContext())
 
+        // Ensure UI matches current theme state
         updateThemeIcon()
         checkLoginState()
         setupListeners()
@@ -70,6 +71,7 @@ class ProfileFragment : Fragment() {
         FirebaseDatabase.getInstance(dbUrl).getReference("users").child(userId).child("favorites")
             .addValueEventListener(object : ValueEventListener {
                 override fun onDataChange(snapshot: DataSnapshot) {
+                    if (_binding == null || !isAdded) return
                     favoriteIds.clear()
                     snapshot.children.forEach { it.key?.let { id -> favoriteIds.add(id) } }
                     loadRestaurantDetails()
@@ -83,10 +85,15 @@ class ProfileFragment : Fragment() {
             .orderByChild("userEmail").equalTo(email)
             .addValueEventListener(object : ValueEventListener {
                 override fun onDataChange(snapshot: DataSnapshot) {
+                    if (_binding == null || !isAdded) return
                     userBookings.clear()
                     snapshot.children.forEach { child ->
-                        child.getValue(Booking::class.java)?.let { userBookings.add(it) }
+                        child.getValue(Booking::class.java)?.let { booking ->
+                            booking.id = child.key ?: ""
+                            userBookings.add(booking)
+                        }
                     }
+                    // Refresh if currently on bookings tab
                     if (binding.profileTabs.selectedTabPosition == 1) {
                         showTabContent("bookings")
                     }
@@ -99,6 +106,7 @@ class ProfileFragment : Fragment() {
         FirebaseDatabase.getInstance(dbUrl).getReference("restaurants")
             .addListenerForSingleValueEvent(object : ValueEventListener {
                 override fun onDataChange(snapshot: DataSnapshot) {
+                    if (_binding == null || !isAdded) return
                     favoriteRestaurants.clear()
                     snapshot.children.forEach { child ->
                         child.getValue(Restaurant::class.java)?.let { restaurant ->
@@ -132,6 +140,8 @@ class ProfileFragment : Fragment() {
     }
 
     private fun showTabContent(type: String) {
+        if (_binding == null) return
+
         binding.rvProfileData.visibility = View.GONE
         binding.tvEmptyMessage.visibility = View.GONE
         binding.layoutSettings.visibility = View.GONE
@@ -152,7 +162,13 @@ class ProfileFragment : Fragment() {
                     binding.tvEmptyMessage.visibility = View.VISIBLE
                 } else {
                     binding.rvProfileData.visibility = View.VISIBLE
-                    binding.rvProfileData.adapter = BookingAdapter(userBookings)
+                    binding.rvProfileData.adapter = BookingAdapter(userBookings) { booking ->
+                        val bundle = Bundle().apply {
+                            putString("bookingId", booking.id)
+                            putString("restaurantId", booking.restaurantId)
+                        }
+                        findNavController().navigate(R.id.action_profileFragment_to_bookingFragment, bundle)
+                    }
                 }
             }
             "settings" -> {
@@ -162,6 +178,7 @@ class ProfileFragment : Fragment() {
     }
 
     private fun updateFavoriteAdapter(list: List<Restaurant>) {
+        if (_binding == null) return
         binding.rvProfileData.adapter = RestaurantAdapter(list, { restaurant ->
             val bundle = Bundle().apply { putString("restaurantId", restaurant.id) }
             findNavController().navigate(R.id.action_profileFragment_to_restaurantDetailFragment, bundle)
@@ -208,8 +225,17 @@ class ProfileFragment : Fragment() {
 
         binding.btnThemeToggle.setOnClickListener {
             val currentMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-            val newMode = if (currentMode == Configuration.UI_MODE_NIGHT_YES)
-                AppCompatDelegate.MODE_NIGHT_NO else AppCompatDelegate.MODE_NIGHT_YES
+            val newMode = if (currentMode == Configuration.UI_MODE_NIGHT_YES) {
+                AppCompatDelegate.MODE_NIGHT_NO
+            } else {
+                AppCompatDelegate.MODE_NIGHT_YES
+            }
+
+            // Save preference so it persists across the whole app
+            requireActivity().getSharedPreferences("Settings", Context.MODE_PRIVATE).edit {
+                putInt("theme_mode", newMode)
+            }
+
             AppCompatDelegate.setDefaultNightMode(newMode)
         }
     }
@@ -218,12 +244,13 @@ class ProfileFragment : Fragment() {
         val userId = email.replace(".", "_").replace("@", "_")
         FirebaseDatabase.getInstance(dbUrl).getReference("users").child(userId).get()
             .addOnSuccessListener { snapshot ->
+                if (_binding == null) return@addOnSuccessListener
                 if (snapshot.exists() && snapshot.child("password").value.toString() == pass) {
                     val name = snapshot.child("username").value.toString()
                     saveUserSession(name, email)
-                    toast("Welcome back!")
+                    toast(getString(R.string.welcome_back))
                 } else {
-                    toast("Invalid credentials")
+                    toast(getString(R.string.invalid_credentials))
                 }
             }
     }
@@ -233,7 +260,8 @@ class ProfileFragment : Fragment() {
         val userData = mapOf("username" to name, "email" to email, "password" to pass)
         FirebaseDatabase.getInstance(dbUrl).getReference("users").child(userId).setValue(userData)
             .addOnSuccessListener {
-                toast("Success! Please login.")
+                if (_binding == null) return@addOnSuccessListener
+                toast(getString(R.string.signup_success))
                 showLogin()
             }
     }
@@ -252,15 +280,16 @@ class ProfileFragment : Fragment() {
         val nameRegex = Regex("^[a-zA-Z0-9]*$")
         val passRegex = Regex("^(?=.*[A-Za-z])(?=.*\\d).+$")
         return when {
-            !nameRegex.matches(name) -> { toast("Username: Alphanumeric only"); false }
-            !Patterns.EMAIL_ADDRESS.matcher(email).matches() -> { toast("Invalid Email"); false }
-            !passRegex.matches(pass) -> { toast("Password needs letters & numbers"); false }
-            pass != confirm -> { toast("Passwords don't match"); false }
+            !nameRegex.matches(name) -> { toast(getString(R.string.error_username_alpha)); false }
+            !Patterns.EMAIL_ADDRESS.matcher(email).matches() -> { toast(getString(R.string.error_invalid_email)); false }
+            !passRegex.matches(pass) -> { toast(getString(R.string.error_password_requirement)); false }
+            pass != confirm -> { toast(getString(R.string.error_password_match)); false }
             else -> true
         }
     }
 
     private fun showSignup() {
+        if (_binding == null) return
         binding.tvPageTitle.setText(R.string.sign_up)
         binding.layoutSignup.visibility = View.VISIBLE
         binding.layoutLogin.visibility = View.GONE
@@ -268,6 +297,7 @@ class ProfileFragment : Fragment() {
     }
 
     private fun showLogin() {
+        if (_binding == null) return
         binding.tvPageTitle.setText(R.string.login)
         binding.layoutSignup.visibility = View.GONE
         binding.layoutLogin.visibility = View.VISIBLE
@@ -275,21 +305,38 @@ class ProfileFragment : Fragment() {
     }
 
     private fun showProfile(name: String) {
+        if (_binding == null) return
+        val sharedPref = requireActivity().getSharedPreferences("UserSession", Context.MODE_PRIVATE)
+        val email = sharedPref.getString("userEmail", "N/A") ?: "N/A"
+
         binding.tvPageTitle.text = getString(R.string.welcome_user, name)
+        binding.tvSettingsName.text = getString(R.string.settings_label_username, name)
+        binding.tvSettingsEmail.text = getString(R.string.settings_label_email, email)
+
         binding.layoutSignup.visibility = View.GONE
         binding.layoutLogin.visibility = View.GONE
         binding.layoutProfileMain.visibility = View.VISIBLE
+
+        // Default to favorites tab
+        binding.profileTabs.getTabAt(0)?.select()
         showTabContent("favorites")
     }
 
     private fun updateThemeIcon() {
+        if (_binding == null) return
         val currentMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        binding.btnThemeToggle.setImageResource(
-            if (currentMode == Configuration.UI_MODE_NIGHT_YES) R.drawable.light_mode else R.drawable.dark_mode
-        )
+
+        // If it's night, show the light mode icon (sun). If day, show dark mode icon (moon).
+        if (currentMode == Configuration.UI_MODE_NIGHT_YES) {
+            binding.btnThemeToggle.setImageResource(R.drawable.light_mode)
+        } else {
+            binding.btnThemeToggle.setImageResource(R.drawable.dark_mode)
+        }
     }
 
-    private fun toast(msg: String) = Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+    private fun toast(msg: String) {
+        if (isAdded) Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+    }
 
     override fun onDestroyView() {
         super.onDestroyView()
