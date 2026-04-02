@@ -5,12 +5,13 @@
     android:orientation="vertical"
     android:padding="24dp"
     android:gravity="center"
-    android:background="#FFFFFF">
+    android:background="?attr/colorSurface">
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Select Time"
+        android:textColor="?android:attr/textColorPrimary"
         android:textSize="18sp"
         android:textStyle="bold"
         android:layout_marginBottom="24dp"/>
@@ -22,7 +23,7 @@
         android:gravity="center">
 
         <NumberPicker android:id="@+id/np_hour" android:layout_width="wrap_content" android:layout_height="wrap_content" />
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text=":" android:textSize="24sp" android:layout_marginHorizontal="16dp"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text=":" android:textColor="?android:attr/textColorPrimary" android:textSize="24sp" android:layout_marginHorizontal="16dp"/>
         <NumberPicker android:id="@+id/np_minute" android:layout_width="wrap_content" android:layout_height="wrap_content" />
 
     </LinearLayout>
@@ -33,5 +34,6 @@
         android:layout_height="50dp"
         android:layout_marginTop="24dp"
         android:text="Set Time"
+        android:textColor="@color/white"
         android:backgroundTint="#EE4D2D"/>
 </LinearLayout>

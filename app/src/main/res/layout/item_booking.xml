@@ -6,7 +6,8 @@
     android:layout_marginHorizontal="16dp"
     android:layout_marginVertical="8dp"
     app:cardCornerRadius="16dp"
-    app:cardElevation="4dp">
+    app:cardElevation="4dp"
+    app:cardBackgroundColor="?attr/colorSurface">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -26,7 +27,7 @@
                 android:text="Restaurant Name"
                 android:textSize="18sp"
                 android:textStyle="bold"
-                android:textColor="#212121" />
+                android:textColor="?android:attr/textColorPrimary" />
 
             <TextView
                 android:id="@+id/tv_edit_label"
@@ -42,7 +43,7 @@
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:background="#EEEEEE"
+            android:background="?android:attr/dividerVertical"
             android:layout_marginVertical="12dp" />
 
         <LinearLayout
@@ -60,14 +61,14 @@
                     android:layout_width="16dp"
                     android:layout_height="16dp"
                     android:src="@android:drawable/ic_menu_my_calendar"
-                    app:tint="#757575" />
+                    app:tint="?android:attr/textColorSecondary" />
                 <TextView
                     android:id="@+id/tv_date"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:text="02/04/2026"
-                    android:textColor="#616161" />
+                    android:textColor="?android:attr/textColorSecondary" />
             </LinearLayout>
 
             <LinearLayout
@@ -80,14 +81,14 @@
                     android:layout_width="16dp"
                     android:layout_height="16dp"
                     android:src="@android:drawable/ic_menu_recent_history"
-                    app:tint="#757575" />
+                    app:tint="?android:attr/textColorSecondary" />
                 <TextView
                     android:id="@+id/tv_time"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:text="18:00"
-                    android:textColor="#616161" />
+                    android:textColor="?android:attr/textColorSecondary" />
             </LinearLayout>
 
             <LinearLayout
@@ -99,14 +100,14 @@
                     android:layout_width="16dp"
                     android:layout_height="16dp"
                     android:src="@android:drawable/btn_star_big_on"
-                    app:tint="#757575" />
+                    app:tint="?android:attr/textColorSecondary" />
                 <TextView
                     android:id="@+id/tv_guests"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:text="4 Guests"
-                    android:textColor="#616161" />
+                    android:textColor="?android:attr/textColorSecondary" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

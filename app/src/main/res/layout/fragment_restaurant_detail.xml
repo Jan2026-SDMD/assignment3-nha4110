@@ -5,7 +5,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8F8F8">
+    android:background="?android:attr/windowBackground">
 
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/appbar"
@@ -69,7 +69,8 @@
                 android:layout_height="wrap_content"
                 android:layout_margin="12dp"
                 app:cardCornerRadius="12dp"
-                app:cardElevation="4dp">
+                app:cardElevation="2dp"
+                app:cardBackgroundColor="?attr/colorSurface">
 
                 <RelativeLayout
                     android:layout_width="match_parent"
@@ -84,7 +85,7 @@
                         android:layout_centerVertical="true"
                         android:text="Book Now"
                         android:textAllCaps="false"
-                        android:backgroundTint="#EE4D2D"
+                        android:backgroundTint="?attr/colorPrimary"
                         android:textColor="@color/white" />
 
                     <LinearLayout
@@ -100,7 +101,7 @@
                             android:layout_height="wrap_content"
                             android:textSize="22sp"
                             android:textStyle="bold"
-                            android:textColor="#212121"
+                            android:textColor="?android:attr/textColorPrimary"
                             android:maxLines="1"
                             android:ellipsize="end"
                             tools:text="Cơm Tấm" />
@@ -125,7 +126,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="8dp"
-                                android:textColor="#757575"
+                                android:textColor="?android:attr/textColorSecondary"
                                 tools:text="(120 reviews)" />
                         </LinearLayout>
                     </LinearLayout>
@@ -138,7 +139,7 @@
                 android:paddingHorizontal="16dp"
                 android:layout_marginTop="8dp"
                 android:text="📍 Location"
-                android:textColor="#212121"
+                android:textColor="?android:attr/textColorPrimary"
                 android:textStyle="bold" />
 
             <TextView
@@ -147,7 +148,7 @@
                 android:layout_height="wrap_content"
                 android:paddingHorizontal="16dp"
                 android:paddingVertical="8dp"
-                android:textColor="#616161"
+                android:textColor="?android:attr/textColorSecondary"
                 tools:text="123 Nguyen Hue, District 1, HCMC" />
 
             <TextView
@@ -156,7 +157,7 @@
                 android:paddingHorizontal="16dp"
                 android:layout_marginTop="16dp"
                 android:text="🍽️ Menu"
-                android:textColor="#212121"
+                android:textColor="?android:attr/textColorPrimary"
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
