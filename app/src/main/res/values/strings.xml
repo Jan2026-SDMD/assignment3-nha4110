@@ -62,4 +62,6 @@
     <string name="label_day">Day</string>
     <string name="label_hour">Hour</string>
     <string name="label_min">Min</string>
+
+    <string name="favorites">Favorites</string>
 </resources>

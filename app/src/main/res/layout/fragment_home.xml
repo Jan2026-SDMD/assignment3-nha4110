@@ -46,17 +46,16 @@
                 android:src="@drawable/ic_user_placeholder"
                 android:visibility="gone"
                 app:shapeAppearanceOverlay="@style/CircleImage"
-                app:strokeColor="?attr/colorPrimary"
-                app:strokeWidth="1dp" />
-
-            <Button
-                android:id="@+id/btn_signup_nav"
-                style="@style/Widget.MaterialComponents.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/sign_up"
-                android:textColor="?attr/colorPrimary"
-                android:textSize="12sp" />
+                app:strokeWidth="1.5dp"
+                app:strokeColor="#BDBDBD"
+                app:tint="#757575" /> <Button
+            android:id="@+id/btn_signup_nav"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/sign_up"
+            android:textColor="?attr/colorPrimary"
+            android:textSize="12sp" />
         </FrameLayout>
     </LinearLayout>
 

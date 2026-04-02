@@ -20,10 +20,7 @@ import com.example.restaurantreviewing.databinding.FragmentProfileBinding
 import com.example.restaurantreviewing.model.Booking
 import com.example.restaurantreviewing.model.Restaurant
 import com.google.android.material.tabs.TabLayout
-import com.google.firebase.database.DataSnapshot
-import com.google.firebase.database.DatabaseError
-import com.google.firebase.database.FirebaseDatabase
-import com.google.firebase.database.ValueEventListener
+import com.google.firebase.database.*
 
 class ProfileFragment : Fragment() {
 
@@ -45,7 +42,6 @@ class ProfileFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         binding.rvProfileData.layoutManager = LinearLayoutManager(requireContext())
 
-        // Ensure UI matches current theme state
         updateThemeIcon()
         checkLoginState()
         setupListeners()
@@ -64,136 +60,6 @@ class ProfileFragment : Fragment() {
         } else {
             showSignup()
         }
-    }
-
-    private fun loadUserFavorites(email: String) {
-        val userId = email.replace(".", "_").replace("@", "_")
-        FirebaseDatabase.getInstance(dbUrl).getReference("users").child(userId).child("favorites")
-            .addValueEventListener(object : ValueEventListener {
-                override fun onDataChange(snapshot: DataSnapshot) {
-                    if (_binding == null || !isAdded) return
-                    favoriteIds.clear()
-                    snapshot.children.forEach { it.key?.let { id -> favoriteIds.add(id) } }
-                    loadRestaurantDetails()
-                }
-                override fun onCancelled(error: DatabaseError) {}
-            })
-    }
-
-    private fun loadUserBookings(email: String) {
-        FirebaseDatabase.getInstance(dbUrl).getReference("bookings")
-            .orderByChild("userEmail").equalTo(email)
-            .addValueEventListener(object : ValueEventListener {
-                override fun onDataChange(snapshot: DataSnapshot) {
-                    if (_binding == null || !isAdded) return
-                    userBookings.clear()
-                    snapshot.children.forEach { child ->
-                        child.getValue(Booking::class.java)?.let { booking ->
-                            booking.id = child.key ?: ""
-                            userBookings.add(booking)
-                        }
-                    }
-                    // Refresh if currently on bookings tab
-                    if (binding.profileTabs.selectedTabPosition == 1) {
-                        showTabContent("bookings")
-                    }
-                }
-                override fun onCancelled(error: DatabaseError) {}
-            })
-    }
-
-    private fun loadRestaurantDetails() {
-        FirebaseDatabase.getInstance(dbUrl).getReference("restaurants")
-            .addListenerForSingleValueEvent(object : ValueEventListener {
-                override fun onDataChange(snapshot: DataSnapshot) {
-                    if (_binding == null || !isAdded) return
-                    favoriteRestaurants.clear()
-                    snapshot.children.forEach { child ->
-                        child.getValue(Restaurant::class.java)?.let { restaurant ->
-                            restaurant.id = child.key ?: ""
-                            if (favoriteIds.contains(restaurant.id)) {
-                                restaurant.isFavorite = true
-                                favoriteRestaurants.add(restaurant)
-                            }
-                        }
-                    }
-                    if (binding.profileTabs.selectedTabPosition == 0) {
-                        showTabContent("favorites")
-                    }
-                }
-                override fun onCancelled(error: DatabaseError) {}
-            })
-    }
-
-    private fun setupTabs() {
-        binding.profileTabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
-            override fun onTabSelected(tab: TabLayout.Tab?) {
-                when (tab?.position) {
-                    0 -> showTabContent("favorites")
-                    1 -> showTabContent("bookings")
-                    2 -> showTabContent("settings")
-                }
-            }
-            override fun onTabUnselected(tab: TabLayout.Tab?) {}
-            override fun onTabReselected(tab: TabLayout.Tab?) {}
-        })
-    }
-
-    private fun showTabContent(type: String) {
-        if (_binding == null) return
-
-        binding.rvProfileData.visibility = View.GONE
-        binding.tvEmptyMessage.visibility = View.GONE
-        binding.layoutSettings.visibility = View.GONE
-
-        when (type) {
-            "favorites" -> {
-                if (favoriteRestaurants.isEmpty()) {
-                    binding.tvEmptyMessage.setText(R.string.no_favs)
-                    binding.tvEmptyMessage.visibility = View.VISIBLE
-                } else {
-                    binding.rvProfileData.visibility = View.VISIBLE
-                    updateFavoriteAdapter(favoriteRestaurants)
-                }
-            }
-            "bookings" -> {
-                if (userBookings.isEmpty()) {
-                    binding.tvEmptyMessage.setText(R.string.no_bookings)
-                    binding.tvEmptyMessage.visibility = View.VISIBLE
-                } else {
-                    binding.rvProfileData.visibility = View.VISIBLE
-                    binding.rvProfileData.adapter = BookingAdapter(userBookings) { booking ->
-                        val bundle = Bundle().apply {
-                            putString("bookingId", booking.id)
-                            putString("restaurantId", booking.restaurantId)
-                        }
-                        findNavController().navigate(R.id.action_profileFragment_to_bookingFragment, bundle)
-                    }
-                }
-            }
-            "settings" -> {
-                binding.layoutSettings.visibility = View.VISIBLE
-            }
-        }
-    }
-
-    private fun updateFavoriteAdapter(list: List<Restaurant>) {
-        if (_binding == null) return
-        binding.rvProfileData.adapter = RestaurantAdapter(list, { restaurant ->
-            val bundle = Bundle().apply { putString("restaurantId", restaurant.id) }
-            findNavController().navigate(R.id.action_profileFragment_to_restaurantDetailFragment, bundle)
-        }, { restaurant ->
-            handleFavoriteRemoval(restaurant)
-        })
-    }
-
-    private fun handleFavoriteRemoval(restaurant: Restaurant) {
-        val sharedPref = requireActivity().getSharedPreferences("UserSession", Context.MODE_PRIVATE)
-        val email = sharedPref.getString("userEmail", "") ?: ""
-        val userId = email.replace(".", "_").replace("@", "_")
-
-        FirebaseDatabase.getInstance(dbUrl).getReference("users")
-            .child(userId).child("favorites").child(restaurant.id).removeValue()
     }
 
     private fun setupListeners() {
@@ -225,19 +91,167 @@ class ProfileFragment : Fragment() {
 
         binding.btnThemeToggle.setOnClickListener {
             val currentMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-            val newMode = if (currentMode == Configuration.UI_MODE_NIGHT_YES) {
-                AppCompatDelegate.MODE_NIGHT_NO
-            } else {
-                AppCompatDelegate.MODE_NIGHT_YES
-            }
+            val newMode = if (currentMode == Configuration.UI_MODE_NIGHT_YES)
+                AppCompatDelegate.MODE_NIGHT_NO else AppCompatDelegate.MODE_NIGHT_YES
 
-            // Save preference so it persists across the whole app
+            // Persist theme choice
             requireActivity().getSharedPreferences("Settings", Context.MODE_PRIVATE).edit {
                 putInt("theme_mode", newMode)
             }
 
             AppCompatDelegate.setDefaultNightMode(newMode)
         }
+    }
+
+    private fun showProfile(name: String) {
+        if (_binding == null) return
+        val sharedPref = requireActivity().getSharedPreferences("UserSession", Context.MODE_PRIVATE)
+        val email = sharedPref.getString("userEmail", "N/A") ?: "N/A"
+
+        binding.tvPageTitle.text = getString(R.string.welcome_user, name)
+        binding.tvSettingsName.text = getString(R.string.settings_label_username, name)
+        binding.tvSettingsEmail.text = getString(R.string.settings_label_email, email)
+
+        binding.layoutSignup.visibility = View.GONE
+        binding.layoutLogin.visibility = View.GONE
+        binding.layoutProfileMain.visibility = View.VISIBLE
+
+        // Ensure default tab is selected and content refreshed
+        binding.profileTabs.getTabAt(0)?.select()
+        showTabContent("favorites")
+    }
+
+    private fun updateThemeIcon() {
+        if (_binding == null) return
+        val currentMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        // Show LIGHT icon in NIGHT mode to toggle back, and DARK icon in LIGHT mode
+        binding.btnThemeToggle.setImageResource(
+            if (currentMode == Configuration.UI_MODE_NIGHT_YES) R.drawable.light_mode else R.drawable.dark_mode
+        )
+    }
+
+    private fun setupTabs() {
+        binding.profileTabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab?) {
+                when (tab?.position) {
+                    0 -> showTabContent("favorites")
+                    1 -> showTabContent("bookings")
+                    2 -> showTabContent("settings")
+                }
+            }
+            override fun onTabUnselected(tab: TabLayout.Tab?) {}
+            override fun onTabReselected(tab: TabLayout.Tab?) {}
+        })
+    }
+
+    private fun showTabContent(type: String) {
+        if (_binding == null) return
+        binding.rvProfileData.visibility = View.GONE
+        binding.tvEmptyMessage.visibility = View.GONE
+        binding.layoutSettings.visibility = View.GONE
+
+        when (type) {
+            "favorites" -> {
+                if (favoriteRestaurants.isEmpty()) {
+                    binding.tvEmptyMessage.setText(R.string.no_favs)
+                    binding.tvEmptyMessage.visibility = View.VISIBLE
+                } else {
+                    binding.rvProfileData.visibility = View.VISIBLE
+                    updateFavoriteAdapter(favoriteRestaurants)
+                }
+            }
+            "bookings" -> {
+                if (userBookings.isEmpty()) {
+                    binding.tvEmptyMessage.setText(R.string.no_bookings)
+                    binding.tvEmptyMessage.visibility = View.VISIBLE
+                } else {
+                    binding.rvProfileData.visibility = View.VISIBLE
+                    binding.rvProfileData.adapter = BookingAdapter(userBookings) { booking ->
+                        val bundle = Bundle().apply {
+                            putString("bookingId", booking.id)
+                            putString("restaurantId", booking.restaurantId)
+                            putString("restaurantName", booking.restaurantName)
+                        }
+                        findNavController().navigate(R.id.action_profileFragment_to_bookingFragment, bundle)
+                    }
+                }
+            }
+            "settings" -> {
+                binding.layoutSettings.visibility = View.VISIBLE
+            }
+        }
+    }
+
+    private fun loadUserFavorites(email: String) {
+        val userId = email.replace(".", "_").replace("@", "_")
+        FirebaseDatabase.getInstance(dbUrl).getReference("users").child(userId).child("favorites")
+            .addValueEventListener(object : ValueEventListener {
+                override fun onDataChange(snapshot: DataSnapshot) {
+                    if (_binding == null || !isAdded) return
+                    favoriteIds.clear()
+                    snapshot.children.forEach { it.key?.let { id -> favoriteIds.add(id) } }
+                    loadRestaurantDetails()
+                }
+                override fun onCancelled(error: DatabaseError) {}
+            })
+    }
+
+    private fun loadUserBookings(email: String) {
+        FirebaseDatabase.getInstance(dbUrl).getReference("bookings")
+            .orderByChild("userEmail").equalTo(email)
+            .addValueEventListener(object : ValueEventListener {
+                override fun onDataChange(snapshot: DataSnapshot) {
+                    if (_binding == null || !isAdded) return
+                    userBookings.clear()
+                    snapshot.children.forEach { child ->
+                        child.getValue(Booking::class.java)?.let { booking ->
+                            booking.id = child.key ?: ""
+                            userBookings.add(booking)
+                        }
+                    }
+                    if (binding.profileTabs.selectedTabPosition == 1) showTabContent("bookings")
+                }
+                override fun onCancelled(error: DatabaseError) {}
+            })
+    }
+
+    private fun loadRestaurantDetails() {
+        FirebaseDatabase.getInstance(dbUrl).getReference("restaurants")
+            .addListenerForSingleValueEvent(object : ValueEventListener {
+                override fun onDataChange(snapshot: DataSnapshot) {
+                    if (_binding == null || !isAdded) return
+                    favoriteRestaurants.clear()
+                    snapshot.children.forEach { child ->
+                        child.getValue(Restaurant::class.java)?.let { restaurant ->
+                            restaurant.id = child.key ?: ""
+                            if (favoriteIds.contains(restaurant.id)) {
+                                restaurant.isFavorite = true
+                                favoriteRestaurants.add(restaurant)
+                            }
+                        }
+                    }
+                    if (binding.profileTabs.selectedTabPosition == 0) showTabContent("favorites")
+                }
+                override fun onCancelled(error: DatabaseError) {}
+            })
+    }
+
+    private fun updateFavoriteAdapter(list: List<Restaurant>) {
+        if (_binding == null) return
+        binding.rvProfileData.adapter = RestaurantAdapter(list, { restaurant ->
+            val bundle = Bundle().apply { putString("restaurantId", restaurant.id) }
+            findNavController().navigate(R.id.action_profileFragment_to_restaurantDetailFragment, bundle)
+        }, { restaurant ->
+            handleFavoriteRemoval(restaurant)
+        })
+    }
+
+    private fun handleFavoriteRemoval(restaurant: Restaurant) {
+        val sharedPref = requireActivity().getSharedPreferences("UserSession", Context.MODE_PRIVATE)
+        val email = sharedPref.getString("userEmail", "") ?: ""
+        val userId = email.replace(".", "_").replace("@", "_")
+        FirebaseDatabase.getInstance(dbUrl).getReference("users")
+            .child(userId).child("favorites").child(restaurant.id).removeValue()
     }
 
     private fun loginUser(email: String, pass: String) {
@@ -302,36 +316,6 @@ class ProfileFragment : Fragment() {
         binding.layoutSignup.visibility = View.GONE
         binding.layoutLogin.visibility = View.VISIBLE
         binding.layoutProfileMain.visibility = View.GONE
-    }
-
-    private fun showProfile(name: String) {
-        if (_binding == null) return
-        val sharedPref = requireActivity().getSharedPreferences("UserSession", Context.MODE_PRIVATE)
-        val email = sharedPref.getString("userEmail", "N/A") ?: "N/A"
-
-        binding.tvPageTitle.text = getString(R.string.welcome_user, name)
-        binding.tvSettingsName.text = getString(R.string.settings_label_username, name)
-        binding.tvSettingsEmail.text = getString(R.string.settings_label_email, email)
-
-        binding.layoutSignup.visibility = View.GONE
-        binding.layoutLogin.visibility = View.GONE
-        binding.layoutProfileMain.visibility = View.VISIBLE
-
-        // Default to favorites tab
-        binding.profileTabs.getTabAt(0)?.select()
-        showTabContent("favorites")
-    }
-
-    private fun updateThemeIcon() {
-        if (_binding == null) return
-        val currentMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-
-        // If it's night, show the light mode icon (sun). If day, show dark mode icon (moon).
-        if (currentMode == Configuration.UI_MODE_NIGHT_YES) {
-            binding.btnThemeToggle.setImageResource(R.drawable.light_mode)
-        } else {
-            binding.btnThemeToggle.setImageResource(R.drawable.dark_mode)
-        }
     }
 
     private fun toast(msg: String) {

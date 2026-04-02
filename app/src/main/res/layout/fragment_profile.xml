@@ -12,7 +12,7 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <RelativeLayout
+        <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="20dp">
@@ -21,36 +21,41 @@
                 android:id="@+id/btn_back"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:layout_centerVertical="true"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@android:drawable/ic_menu_revert"
                 android:contentDescription="@string/back_button"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent"
                 app:tint="?android:attr/textColorPrimary" />
 
             <TextView
                 android:id="@+id/tv_page_title"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_centerInParent="true"
-                android:layout_toEndOf="@id/btn_back"
-                android:layout_toStartOf="@id/btn_theme_toggle"
+                android:layout_marginHorizontal="8dp"
                 android:text="@string/sign_up"
                 android:textAlignment="center"
                 android:textSize="20sp"
                 android:textStyle="bold"
-                android:textColor="?android:attr/textColorPrimary" />
+                android:textColor="?android:attr/textColorPrimary"
+                app:layout_constraintEnd_toStartOf="@+id/btn_theme_toggle"
+                app:layout_constraintStart_toEndOf="@+id/btn_back"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent" />
 
             <ImageButton
                 android:id="@+id/btn_theme_toggle"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:layout_alignParentEnd="true"
-                android:layout_centerVertical="true"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@drawable/dark_mode"
                 android:contentDescription="@string/toggle_theme"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent"
                 app:tint="?android:attr/textColorPrimary" />
-        </RelativeLayout>
+        </androidx.constraintlayout.widget.ConstraintLayout>
 
         <LinearLayout
             android:id="@+id/layout_signup"
@@ -65,7 +70,6 @@
             <EditText android:id="@+id/et_reg_confirm" android:layout_width="match_parent" android:layout_height="50dp" android:hint="@string/confirm_password" android:inputType="textPassword" android:importantForAutofill="no" android:background="@drawable/white_rounded_bg" android:padding="12dp" android:layout_marginBottom="20dp" android:textColor="@color/black" android:textColorHint="#757575"/>
 
             <Button android:id="@+id/btn_do_signup" android:layout_width="match_parent" android:layout_height="60dp" android:text="@string/submit" app:cornerRadius="12dp"/>
-
             <TextView android:id="@+id/tv_go_to_login" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:padding="16dp" android:text="@string/have_account_login" android:textColor="?attr/colorPrimary"/>
         </LinearLayout>
 
@@ -80,7 +84,6 @@
             <EditText android:id="@+id/et_login_password" android:layout_width="match_parent" android:layout_height="50dp" android:hint="@string/password" android:inputType="textPassword" android:importantForAutofill="no" android:background="@drawable/white_rounded_bg" android:padding="12dp" android:layout_marginBottom="20dp" android:textColor="@color/black" android:textColorHint="#757575"/>
 
             <Button android:id="@+id/btn_do_login" android:layout_width="match_parent" android:layout_height="60dp" android:text="@string/login" app:cornerRadius="12dp"/>
-
             <TextView android:id="@+id/tv_go_to_signup" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:padding="16dp" android:text="@string/no_account_signup" android:textColor="?android:attr/textColorPrimary" />
         </LinearLayout>
 
@@ -97,17 +100,27 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
                 android:background="@android:color/transparent"
-                app:tabIndicatorGravity="stretch"
+                app:tabIndicatorGravity="bottom"
                 app:tabIndicatorAnimationMode="elastic"
-                app:tabSelectedTextColor="@color/white"
+                app:tabIndicatorFullWidth="false"
+                app:tabSelectedTextColor="?attr/colorPrimary"
                 app:tabTextColor="?android:attr/textColorSecondary"
                 app:tabRippleColor="@null"
                 app:tabIndicatorColor="?attr/colorPrimary"
-                app:tabIndicatorFullWidth="true">
+                app:tabMode="fixed">
 
-                <com.google.android.material.tabs.TabItem android:text="@string/favs" />
-                <com.google.android.material.tabs.TabItem android:text="@string/bookings" />
-                <com.google.android.material.tabs.TabItem android:text="@string/settings" />
+                <com.google.android.material.tabs.TabItem
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/favorites" />
+                <com.google.android.material.tabs.TabItem
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/bookings" />
+                <com.google.android.material.tabs.TabItem
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/settings" />
             </com.google.android.material.tabs.TabLayout>
 
             <TextView
@@ -148,7 +161,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:cardCornerRadius="12dp"
-                    app:cardElevation="0dp"
+                    app:cardElevation="2dp"
                     android:layout_marginBottom="20dp"
                     app:cardBackgroundColor="?attr/colorSurface">
 
