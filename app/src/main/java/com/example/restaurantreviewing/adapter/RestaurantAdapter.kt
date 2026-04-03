@@ -27,28 +27,33 @@ class RestaurantAdapter(
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RestaurantViewHolder {
-        val view = LayoutInflater.from(parent.context).inflate(R.layout.item_restaurant_card, parent, false)
+        val view = LayoutInflater.from(parent.context)
+            .inflate(R.layout.item_restaurant_card, parent, false)
         return RestaurantViewHolder(view)
     }
 
-    // This annotation removes the red line from getIdentifier
     @SuppressLint("DiscouragedApi")
     override fun onBindViewHolder(holder: RestaurantViewHolder, position: Int) {
         val res = restaurants[position]
         val context = holder.itemView.context
 
+        // Set Basic Text
         holder.name.text = res.name
         holder.location.text = res.location
 
-        // Fixed concatenation warning
+        // Format Rating String
         holder.rating.text = String.format(Locale.getDefault(), "⭐ %.1f", res.rating)
 
-        // Set initial favorite icon
+        // Handle Favorite Icon State
         val favIcon = if (res.isFavorite) R.drawable.ic_heart_filled else R.drawable.ic_heart_outline
         holder.btnFavorite.setImageResource(favIcon)
 
-        // Loading from drawable-nodpi
-        val imageId = context.resources.getIdentifier(res.imageResName, "drawable", context.packageName)
+        // Handle Dynamic Image Loading
+        val imageId = context.resources.getIdentifier(
+            res.imageResName,
+            "drawable",
+            context.packageName
+        )
 
         if (imageId != 0) {
             holder.image.setImageResource(imageId)
@@ -56,18 +61,16 @@ class RestaurantAdapter(
             holder.image.setImageResource(R.drawable.ic_launcher_background)
         }
 
-        holder.itemView.setOnClickListener { onClick(res) }
+        // Click Listeners
+        holder.itemView.setOnClickListener {
+            onClick(res)
+        }
 
         holder.btnFavorite.setOnClickListener {
-            // 1. Toggle local state
+            // Toggle local state immediately for better UX
             res.isFavorite = !res.isFavorite
-
-            // 2. Update ONLY the icon (Prevents "Invalidating All Data" warning)
-            val newIcon = if (res.isFavorite) R.drawable.ic_heart_filled else R.drawable.ic_heart_outline
-            holder.btnFavorite.setImageResource(newIcon)
-
-            // 3. Notify external listener (Firebase/ViewModel)
             onFavClick(res)
+            notifyItemChanged(position)
         }
     }
 

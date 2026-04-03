@@ -1,5 +1,6 @@
 package com.example.restaurantreviewing.adapter
 
+import android.annotation.SuppressLint
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -22,7 +23,6 @@ class DishAdapter(
         val desc: TextView = view.findViewById(R.id.tv_menu_dish_desc)
         val price: TextView = view.findViewById(R.id.tv_menu_dish_price)
         val image: ImageView = view.findViewById(R.id.iv_menu_dish_image)
-        // btnFavDish removed to prevent null pointer crash
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): MenuViewHolder {
@@ -30,28 +30,36 @@ class DishAdapter(
         return MenuViewHolder(view)
     }
 
+    @SuppressLint("DiscouragedApi")
     override fun onBindViewHolder(holder: MenuViewHolder, position: Int) {
         val dish = dishes[position]
+        val context = holder.itemView.context
 
-        // 1. Format Name and Description
+        // 1. Text Data
         holder.name.text = dish.name ?: "Unknown Dish"
         holder.desc.text = dish.getShortDescription()
-
-        // 2. Format Price (e.g., 45.000 VND)
         holder.price.text = formatPrice(dish.price ?: 0L)
 
-        // 3. Handle Image Loading
-        val context = holder.itemView.context
-        val imgName = if (dish.imageResName.isNullOrEmpty()) "ic_launcher_background" else dish.imageResName
-        val imageId = context.resources.getIdentifier(imgName, "drawable", context.packageName)
+        // 2. Dynamic Image Loading with Fallback to dish_image.png
+        val imgName = dish.imageResName
 
+        // Try to find the specific dish image first
+        var imageId = if (!imgName.isNullOrEmpty()) {
+            context.resources.getIdentifier(imgName, "drawable", context.packageName)
+        } else 0
+
+        // If specific image is missing (0), use the default dish_image
+        if (imageId == 0) {
+            imageId = R.drawable.dish_image
+        }
+
+        // Final safety check: if dish_image is also missing, use launcher background
         if (imageId != 0) {
             holder.image.setImageResource(imageId)
         } else {
             holder.image.setImageResource(R.drawable.ic_launcher_background)
         }
 
-        // 4. Item Click logic
         holder.itemView.setOnClickListener { onDishClick(dish) }
     }
 

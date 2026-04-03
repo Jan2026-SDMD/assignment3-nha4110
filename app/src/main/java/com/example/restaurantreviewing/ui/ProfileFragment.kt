@@ -40,7 +40,10 @@ class ProfileFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        // FIX: Explicitly set LayoutManager and disable nested scrolling to solve the "cutoff" issue
         binding.rvProfileData.layoutManager = LinearLayoutManager(requireContext())
+        binding.rvProfileData.isNestedScrollingEnabled = false
 
         updateThemeIcon()
         checkLoginState()
@@ -94,11 +97,9 @@ class ProfileFragment : Fragment() {
             val newMode = if (currentMode == Configuration.UI_MODE_NIGHT_YES)
                 AppCompatDelegate.MODE_NIGHT_NO else AppCompatDelegate.MODE_NIGHT_YES
 
-            // Persist theme choice
             requireActivity().getSharedPreferences("Settings", Context.MODE_PRIVATE).edit {
                 putInt("theme_mode", newMode)
             }
-
             AppCompatDelegate.setDefaultNightMode(newMode)
         }
     }
@@ -116,7 +117,6 @@ class ProfileFragment : Fragment() {
         binding.layoutLogin.visibility = View.GONE
         binding.layoutProfileMain.visibility = View.VISIBLE
 
-        // Ensure default tab is selected and content refreshed
         binding.profileTabs.getTabAt(0)?.select()
         showTabContent("favorites")
     }
@@ -124,7 +124,6 @@ class ProfileFragment : Fragment() {
     private fun updateThemeIcon() {
         if (_binding == null) return
         val currentMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        // Show LIGHT icon in NIGHT mode to toggle back, and DARK icon in LIGHT mode
         binding.btnThemeToggle.setImageResource(
             if (currentMode == Configuration.UI_MODE_NIGHT_YES) R.drawable.light_mode else R.drawable.dark_mode
         )
@@ -166,20 +165,31 @@ class ProfileFragment : Fragment() {
                     binding.tvEmptyMessage.visibility = View.VISIBLE
                 } else {
                     binding.rvProfileData.visibility = View.VISIBLE
-                    binding.rvProfileData.adapter = BookingAdapter(userBookings) { booking ->
+                    binding.rvProfileData.adapter = BookingAdapter(userBookings, { booking ->
                         val bundle = Bundle().apply {
                             putString("bookingId", booking.id)
                             putString("restaurantId", booking.restaurantId)
                             putString("restaurantName", booking.restaurantName)
                         }
                         findNavController().navigate(R.id.action_profileFragment_to_bookingFragment, bundle)
-                    }
+                    }, { bookingToDelete ->
+                        deleteBookingFromFirebase(bookingToDelete.id)
+                    })
                 }
             }
             "settings" -> {
                 binding.layoutSettings.visibility = View.VISIBLE
             }
         }
+    }
+
+    private fun deleteBookingFromFirebase(bookingId: String) {
+        FirebaseDatabase.getInstance(dbUrl).getReference("bookings")
+            .child(bookingId)
+            .removeValue()
+            .addOnSuccessListener {
+                if (isAdded) toast("Reservation cancelled successfully")
+            }
     }
 
     private fun loadUserFavorites(email: String) {
@@ -251,7 +261,7 @@ class ProfileFragment : Fragment() {
         val email = sharedPref.getString("userEmail", "") ?: ""
         val userId = email.replace(".", "_").replace("@", "_")
         FirebaseDatabase.getInstance(dbUrl).getReference("users")
-            .child(userId).child("favorites").child(restaurant.id).removeValue()
+            .child(userId).child("favorites").child(restaurant.id).setValue(null)
     }
 
     private fun loginUser(email: String, pass: String) {
@@ -262,7 +272,6 @@ class ProfileFragment : Fragment() {
                 if (snapshot.exists() && snapshot.child("password").value.toString() == pass) {
                     val name = snapshot.child("username").value.toString()
                     saveUserSession(name, email)
-                    toast(getString(R.string.welcome_back))
                 } else {
                     toast(getString(R.string.invalid_credentials))
                 }
