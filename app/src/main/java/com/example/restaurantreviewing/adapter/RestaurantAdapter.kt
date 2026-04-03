@@ -31,21 +31,23 @@ class RestaurantAdapter(
         return RestaurantViewHolder(view)
     }
 
+    // This annotation removes the red line from getIdentifier
     @SuppressLint("DiscouragedApi")
     override fun onBindViewHolder(holder: RestaurantViewHolder, position: Int) {
         val res = restaurants[position]
+        val context = holder.itemView.context
+
         holder.name.text = res.name
         holder.location.text = res.location
 
-        // FIX: "Do not concatenate" warning
-        // Best practice: Use String.format or string resources for localization
+        // Fixed concatenation warning
         holder.rating.text = String.format(Locale.getDefault(), "⭐ %.1f", res.rating)
 
-        // Ensure these IDs match your res/drawable filenames exactly
+        // Set initial favorite icon
         val favIcon = if (res.isFavorite) R.drawable.ic_heart_filled else R.drawable.ic_heart_outline
         holder.btnFavorite.setImageResource(favIcon)
 
-        val context = holder.itemView.context
+        // Loading from drawable-nodpi
         val imageId = context.resources.getIdentifier(res.imageResName, "drawable", context.packageName)
 
         if (imageId != 0) {
@@ -57,10 +59,15 @@ class RestaurantAdapter(
         holder.itemView.setOnClickListener { onClick(res) }
 
         holder.btnFavorite.setOnClickListener {
-            // Toggle local state immediately for better UX
+            // 1. Toggle local state
             res.isFavorite = !res.isFavorite
+
+            // 2. Update ONLY the icon (Prevents "Invalidating All Data" warning)
+            val newIcon = if (res.isFavorite) R.drawable.ic_heart_filled else R.drawable.ic_heart_outline
+            holder.btnFavorite.setImageResource(newIcon)
+
+            // 3. Notify external listener (Firebase/ViewModel)
             onFavClick(res)
-            notifyItemChanged(position)
         }
     }
 
