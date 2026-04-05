@@ -11,5 +11,5 @@ data class Restaurant(
     var reviewCount: Int = 0,
     var imageResName: String = "",
     var isChain: Boolean = false,
-    var isFavorite: Boolean = false // Ensure this matches the error
+    var isFavorite: Boolean = false
 )

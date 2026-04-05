@@ -13,7 +13,7 @@ import com.example.restaurantreviewing.model.Booking
 class BookingAdapter(
     private val bookings: List<Booking>,
     private val onBookingClick: (Booking) -> Unit,
-    private val onDeleteClick: (Booking) -> Unit // New callback for deletion
+    private val onDeleteClick: (Booking) -> Unit
 ) : RecyclerView.Adapter<BookingAdapter.BookingVH>() {
 
     class BookingVH(view: View) : RecyclerView.ViewHolder(view) {
@@ -38,21 +38,19 @@ class BookingAdapter(
         holder.tvResName.text = booking.restaurantName
         holder.tvDate.text = booking.date
         holder.tvTime.text = booking.time
+
+        // FIX: Using the shorter string resource to prevent cramping
         holder.tvGuests.text = context.getString(R.string.label_guests, booking.guests)
 
-        // Clicking the card or the "Edit" text triggers the edit flow
         val editListener = View.OnClickListener { onBookingClick(booking) }
         holder.itemView.setOnClickListener(editListener)
         holder.tvEdit.setOnClickListener(editListener)
 
-        // Delete button logic with Confirmation Dialog
         holder.btnDelete.setOnClickListener {
             AlertDialog.Builder(context)
                 .setTitle("Cancel Reservation")
-                .setMessage("Are you sure you want to cancel your booking at ${booking.restaurantName}?")
-                .setPositiveButton("Yes, Cancel") { _, _ ->
-                    onDeleteClick(booking)
-                }
+                .setMessage("Cancel your booking at ${booking.restaurantName}?")
+                .setPositiveButton("Yes") { _, _ -> onDeleteClick(booking) }
                 .setNegativeButton("No", null)
                 .show()
         }

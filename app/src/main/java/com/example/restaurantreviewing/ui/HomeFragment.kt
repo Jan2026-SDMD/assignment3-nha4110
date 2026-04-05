@@ -1,6 +1,5 @@
 package com.example.restaurantreviewing.ui
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Bundle
 import android.util.Log
@@ -11,6 +10,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.SearchView
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.restaurantreviewing.R
 import com.example.restaurantreviewing.adapter.RestaurantAdapter
@@ -26,7 +26,6 @@ class HomeFragment : Fragment() {
     private var _binding: FragmentHomeBinding? = null
     private val binding get() = _binding!!
 
-    // Fix: Private property name should not start with uppercase
     private val debugTag = "HomeFragmentDebug"
     private val dbUrl = "https://restaurant-review-b4a73-default-rtdb.asia-southeast1.firebasedatabase.app"
 
@@ -50,6 +49,7 @@ class HomeFragment : Fragment() {
 
     private fun setupRecyclerView() {
         binding.rvRestaurants.layoutManager = LinearLayoutManager(requireContext())
+        // Initialize adapter with the current displayList
         val adapter = RestaurantAdapter(displayList, { restaurant ->
             val bundle = Bundle().apply { putString("restaurantId", restaurant.id) }
             findNavController().navigate(R.id.action_homeFragment_to_restaurantDetailFragment, bundle)
@@ -88,18 +88,19 @@ class HomeFragment : Fragment() {
     private fun fetchRestaurantData(favIds: Set<String>) {
         FirebaseDatabase.getInstance(dbUrl).getReference("restaurants")
             .addListenerForSingleValueEvent(object : ValueEventListener {
-                @SuppressLint("NotifyDataSetChanged")
                 override fun onDataChange(snapshot: DataSnapshot) {
                     if (!isAdded || _binding == null) return
 
-                    allRestaurants.clear()
+                    val newList = mutableListOf<Restaurant>()
                     for (child in snapshot.children) {
                         child.getValue(Restaurant::class.java)?.let { restaurant ->
                             restaurant.id = child.key ?: ""
                             restaurant.isFavorite = favIds.contains(restaurant.id)
-                            allRestaurants.add(restaurant)
+                            newList.add(restaurant)
                         }
                     }
+                    allRestaurants.clear()
+                    allRestaurants.addAll(newList)
                     filterAndDisplay()
                 }
                 override fun onCancelled(error: DatabaseError) { Log.e(debugTag, error.message) }
@@ -119,12 +120,16 @@ class HomeFragment : Fragment() {
         })
     }
 
-    @SuppressLint("NotifyDataSetChanged")
+    /**
+     * Optimized List Updates using DiffUtil
+     * This replaces notifyDataSetChanged() with specific change events
+     */
     private fun filterAndDisplay(query: String? = binding.searchView.query.toString()) {
         if (_binding == null) return
         val cleanQuery = query?.trim() ?: ""
+
         val filtered = if (cleanQuery.isEmpty()) {
-            allRestaurants
+            allRestaurants.toList()
         } else {
             allRestaurants.filter { restaurant ->
                 val normalizedName = removeAccents(restaurant.name)
@@ -134,10 +139,32 @@ class HomeFragment : Fragment() {
             }
         }
 
+        updateListWithDiff(filtered)
+    }
+
+    private fun updateListWithDiff(newList: List<Restaurant>) {
+        val diffCallback = object : DiffUtil.Callback() {
+            override fun getOldListSize(): Int = displayList.size
+            override fun getNewListSize(): Int = newList.size
+
+            override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+                return displayList[oldItemPosition].id == newList[newItemPosition].id
+            }
+
+            override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+                val oldItem = displayList[oldItemPosition]
+                val newItem = newList[newItemPosition]
+                return oldItem.name == newItem.name &&
+                        oldItem.isFavorite == newItem.isFavorite &&
+                        oldItem.rating == newItem.rating
+            }
+        }
+
+        val diffResult = DiffUtil.calculateDiff(diffCallback)
+
         displayList.clear()
-        displayList.addAll(filtered)
-        // Using notifyDataSetChanged here because the entire list content potentially changes
-        binding.rvRestaurants.adapter?.notifyDataSetChanged()
+        displayList.addAll(newList)
+        diffResult.dispatchUpdatesTo(binding.rvRestaurants.adapter!!)
     }
 
     private fun removeAccents(s: String?): String {
@@ -146,26 +173,20 @@ class HomeFragment : Fragment() {
         return Pattern.compile("\\p{InCombiningDiacriticalMarks}+").matcher(temp).replaceAll("").lowercase()
     }
 
-    // Reverted to Standard Dialog to fix "Unresolved Reference" errors
-    @SuppressLint("NotifyDataSetChanged")
     private fun showSortDialog() {
-        val options = arrayOf(
-            "Rating (High to Low)",
-            "Rating (Low to High)",
-            "Name (A-Z)",
-            "Name (Z-A)"
-        )
+        val options = arrayOf("Rating (High to Low)", "Rating (Low to High)", "Name (A-Z)", "Name (Z-A)")
 
         AlertDialog.Builder(requireContext())
             .setTitle("Sort Restaurants")
             .setItems(options) { _, which ->
-                when (which) {
-                    0 -> displayList.sortByDescending { it.rating }
-                    1 -> displayList.sortBy { it.rating }
-                    2 -> displayList.sortBy { it.name }
-                    3 -> displayList.sortByDescending { it.name }
+                val sortedList = when (which) {
+                    0 -> displayList.sortedByDescending { it.rating }
+                    1 -> displayList.sortedBy { it.rating }
+                    2 -> displayList.sortedBy { it.name }
+                    3 -> displayList.sortedByDescending { it.name }
+                    else -> displayList
                 }
-                binding.rvRestaurants.adapter?.notifyDataSetChanged()
+                updateListWithDiff(sortedList)
             }
             .setNegativeButton("Cancel", null)
             .show()
@@ -179,9 +200,9 @@ class HomeFragment : Fragment() {
             Snackbar.make(binding.root, "Please login to favorite", Snackbar.LENGTH_LONG)
                 .setAction("Login") { navigateToProfile() }.show()
 
-            // Revert state in UI if not logged in
+            // Revert the local state since update failed
             restaurant.isFavorite = false
-            binding.rvRestaurants.adapter?.notifyDataSetChanged()
+            updateListWithDiff(displayList.toList())
             return
         }
 
@@ -192,9 +213,10 @@ class HomeFragment : Fragment() {
         if (restaurant.isFavorite) {
             userFavRef.setValue(true)
         } else {
-            // setValue(null) effectively removes the entry, fixing the "unlike" crash
             userFavRef.setValue(null)
         }
+        // Note: loadRestaurants() addValueEventListener will trigger automatically
+        // to update the UI via fetchRestaurantData -> filterAndDisplay
     }
 
     private fun setupUserHeader() {

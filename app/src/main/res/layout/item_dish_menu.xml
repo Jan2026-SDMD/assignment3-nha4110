@@ -23,7 +23,7 @@
             android:layout_width="90dp"
             android:layout_height="90dp"
             android:scaleType="centerCrop"
-            android:src="@drawable/ic_launcher_background"
+            android:src="@drawable/dish_image"
             app:shapeAppearanceOverlay="@style/RoundedImage"
             android:contentDescription="@string/desc_dish_image" />
 
@@ -59,12 +59,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:textColor="#EE4D2D"
+                android:textColor="#D32F2F"
                 android:textStyle="bold"
                 android:textSize="15sp"
                 tools:text="50.000 VND" />
         </LinearLayout>
-
 
     </LinearLayout>
 </androidx.cardview.widget.CardView>

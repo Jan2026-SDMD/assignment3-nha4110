@@ -1,5 +1,6 @@
 package com.example.restaurantreviewing.ui
 
+import android.annotation.SuppressLint
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -35,10 +36,11 @@ class RestaurantDetailFragment : Fragment() {
             findNavController().popBackStack()
         }
 
-        // 2. Navigation to Booking Page (Passes Data to Page 4)
+        // 2. Navigation to Booking Page
         binding.btnBooking.setOnClickListener {
             val bundle = Bundle().apply {
                 putString("restaurantId", restaurantId)
+                // Use a fallback if name is empty to avoid null string literals
                 putString("restaurantName", binding.tvName.text.toString())
             }
             findNavController().navigate(R.id.action_restaurantDetailFragment_to_bookingFragment, bundle)
@@ -47,7 +49,7 @@ class RestaurantDetailFragment : Fragment() {
         // 3. Setup RecyclerView for Dishes
         binding.rvDishes.layoutManager = LinearLayoutManager(requireContext())
 
-        // 4. Load Data from Firebase
+        // 4. Load Data
         loadRestaurantData(restaurantId)
         loadDishes(restaurantId)
     }
@@ -55,24 +57,31 @@ class RestaurantDetailFragment : Fragment() {
     private fun loadRestaurantData(id: String) {
         val ref = FirebaseDatabase.getInstance(dbUrl).getReference("restaurants").child(id)
         ref.addListenerForSingleValueEvent(object : ValueEventListener {
+            @SuppressLint("DiscouragedApi")
             override fun onDataChange(snapshot: DataSnapshot) {
                 val restaurant = snapshot.getValue(Restaurant::class.java)
                 restaurant?.let {
                     binding.tvName.text = it.name
                     binding.tvLocationInfo.text = it.location
-                    binding.tvRating.text = "⭐ ${it.rating}"
-                    binding.tvReviews.text = "(${it.reviewCount} reviews)"
 
-                    // Dynamic image loading from Drawables
+                    // FIX: Use string resources with placeholders instead of concatenation
+                    binding.tvRating.text = getString(R.string.rating_format, it.rating)
+                    binding.tvReviews.text = getString(R.string.review_count_format, it.reviewCount)
+
+                    // FIX: Dynamic image loading with @SuppressLint("DiscouragedApi")
+                    // This is necessary when image names come from a remote database (Firebase)
                     val context = requireContext()
-                    val imageId = context.resources.getIdentifier(
-                        it.imageResName, "drawable", context.packageName
-                    )
+                    val imgName = it.imageResName
+
+                    val imageId = if (imgName.isNotEmpty()) {
+                        context.resources.getIdentifier(imgName, "drawable", context.packageName)
+                    } else 0
 
                     if (imageId != 0) {
                         binding.restaurantBanner.setImageResource(imageId)
                     } else {
-                        binding.restaurantBanner.setImageResource(R.drawable.ic_launcher_background)
+                        // Anti-flicker fix: Use transparent or a specific placeholder
+                        binding.restaurantBanner.setImageResource(android.R.color.transparent)
                     }
                 }
             }
@@ -90,8 +99,7 @@ class RestaurantDetailFragment : Fragment() {
                         dishList.add(dish)
                     }
                 }
-                // Update the Adapter with formatted price logic
-                binding.rvDishes.adapter = DishAdapter(dishList) { /* Optional: handle dish clicks */ }
+                binding.rvDishes.adapter = DishAdapter(dishList) { /* Click handler */ }
             }
             override fun onCancelled(error: DatabaseError) {}
         })

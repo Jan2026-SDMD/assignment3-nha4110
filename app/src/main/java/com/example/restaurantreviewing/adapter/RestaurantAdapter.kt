@@ -37,39 +37,41 @@ class RestaurantAdapter(
         val res = restaurants[position]
         val context = holder.itemView.context
 
-        // Set Basic Text
+        // 1. Set Basic Text (No '?:' used here to avoid the "Reduced Call" warning)
         holder.name.text = res.name
         holder.location.text = res.location
 
-        // Format Rating String
+        // 2. Format Rating String
         holder.rating.text = String.format(Locale.getDefault(), "⭐ %.1f", res.rating)
 
-        // Handle Favorite Icon State
+        // 3. Handle Favorite Icon State
         val favIcon = if (res.isFavorite) R.drawable.ic_heart_filled else R.drawable.ic_heart_outline
         holder.btnFavorite.setImageResource(favIcon)
 
-        // Handle Dynamic Image Loading
-        val imageId = context.resources.getIdentifier(
-            res.imageResName,
-            "drawable",
-            context.packageName
-        )
+        // 4. Handle Dynamic Image Loading (ANTI-FLICKER FIX)
+        val imgName = res.imageResName
+
+        // We check if imgName is null or empty before looking up the ID
+        val imageId = if (imgName.isNotEmpty()) {
+            context.resources.getIdentifier(imgName, "drawable", context.packageName)
+        } else 0
 
         if (imageId != 0) {
             holder.image.setImageResource(imageId)
         } else {
-            holder.image.setImageResource(R.drawable.ic_launcher_background)
+            // FIX: Use transparent instead of ic_launcher_background to stop the green flicker
+            holder.image.setImageResource(android.R.color.transparent)
         }
 
-        // Click Listeners
+        // 5. Click Listeners
         holder.itemView.setOnClickListener {
             onClick(res)
         }
 
         holder.btnFavorite.setOnClickListener {
-            // Toggle local state immediately for better UX
             res.isFavorite = !res.isFavorite
             onFavClick(res)
+            // Refresh only this item to update the heart icon
             notifyItemChanged(position)
         }
     }

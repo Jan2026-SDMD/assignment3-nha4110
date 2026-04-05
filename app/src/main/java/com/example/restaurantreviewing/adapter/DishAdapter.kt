@@ -35,37 +35,37 @@ class DishAdapter(
         val dish = dishes[position]
         val context = holder.itemView.context
 
-        // 1. Text Data
-        holder.name.text = dish.name ?: "Unknown Dish"
+        // 1. Text Data binding
+        holder.name.text = dish.name ?: context.getString(R.string.app_name)
         holder.desc.text = dish.getShortDescription()
         holder.price.text = formatPrice(dish.price ?: 0L)
 
-        // 2. Dynamic Image Loading with Fallback to dish_image.png
-        val imgName = dish.imageResName
+        // 2. Dynamic Image Loading
+        // Use ?: "" to convert String? to String. This prevents the "nullable receiver" error.
+        val imgName = dish.imageResName ?: ""
 
-        // Try to find the specific dish image first
-        var imageId = if (!imgName.isNullOrEmpty()) {
+        // Now imgName is guaranteed not to be null, so .isNotEmpty() is allowed.
+        val imageId = if (imgName.isNotEmpty()) {
             context.resources.getIdentifier(imgName, "drawable", context.packageName)
         } else 0
 
-        // If specific image is missing (0), use the default dish_image
-        if (imageId == 0) {
-            imageId = R.drawable.dish_image
-        }
-
-        // Final safety check: if dish_image is also missing, use launcher background
+        // 3. Image Logic with specific fallback
         if (imageId != 0) {
             holder.image.setImageResource(imageId)
         } else {
-            holder.image.setImageResource(R.drawable.ic_launcher_background)
+            holder.image.setImageResource(R.drawable.dish_image)
         }
 
         holder.itemView.setOnClickListener { onDishClick(dish) }
     }
 
+    /**
+     * Formats price with dot separators (e.g., 50.000 VND)
+     */
     private fun formatPrice(price: Long): String {
-        val symbols = DecimalFormatSymbols(Locale.US)
-        symbols.groupingSeparator = '.'
+        val symbols = DecimalFormatSymbols(Locale.US).apply {
+            groupingSeparator = '.'
+        }
         val formatter = DecimalFormat("#,###", symbols)
         return "${formatter.format(price)} VND"
     }

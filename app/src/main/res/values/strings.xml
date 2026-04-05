@@ -5,13 +5,13 @@
     <string name="back_button">Back</string>
 
     <string name="sign_up">Sign Up</string>
-    <string name="login">Login</string>
+    <string name="login">Log In</string>
     <string name="username">Username</string>
     <string name="email">Email</string>
     <string name="password">Password</string>
     <string name="confirm_password">Confirm Password</string>
     <string name="logout">Logout</string>
-    <string name="have_account_login">Have an account? Login</string>
+    <string name="have_account_login">Have an account? Log In</string>
     <string name="no_account_signup">Don\'t have an account? Sign Up</string>
 
     <string name="favs">Favorites</string>
@@ -39,13 +39,12 @@
     <string name="hint_date">Select Date</string>
     <string name="label_time">Time</string>
     <string name="hint_time">Select Time</string>
-    <string name="label_guests">Number of People: %1$d</string>
     <string name="btn_confirm_booking">Confirm Reservation</string>
     <string name="autofill_none">none</string>
 
     <string name="welcome_back">Welcome back!</string>
     <string name="invalid_credentials">Invalid credentials</string>
-    <string name="signup_success">Success! Please login.</string>
+    <string name="signup_success">Success! Please log in.</string>
     <string name="error_username_alpha">Username: Alphanumeric only</string>
     <string name="error_invalid_email">Invalid Email</string>
     <string name="error_password_requirement">Password needs letters &amp; numbers</string>
@@ -64,4 +63,35 @@
     <string name="label_min">Min</string>
 
     <string name="favorites">Favorites</string>
+    <string name="label_edit">Edit</string>
+    <string name="desc_delete_booking">Delete this reservation</string>
+    <string name="desc_calendar_icon">Calendar icon</string>
+    <string name="desc_clock_icon">Clock icon</string>
+    <string name="desc_guests_icon">Guests icon</string>
+    <string name="placeholder_res_name">Restaurant Name</string>
+    <string name="placeholder_date">02/04/2026</string>
+    <string name="placeholder_time">18:00</string>
+    <string name="placeholder_guests">4 Guests</string>
+
+    <string name="label_favorite">Favorite</string>
+    <string name="desc_restaurant_image">Restaurant image</string>
+    <string name="placeholder_rating">⭐ 4.5</string>
+    <string name="placeholder_location">District 1, HCM</string>
+
+    <string name="label_book_now">Book Now</string>
+    <string name="label_location_header">📍 Location</string>
+    <string name="label_menu_header">🍽️ Menu</string>
+    <string name="placeholder_location_hcmc">District 1, Ho Chi Minh City</string>
+    <string name="placeholder_reviews">(%1$d reviews)</string>
+    <string name="desc_back_button">Navigate back</string>
+    <string name="label_guest_count">Guest count slider</string>
+
+    <string name="title_select_time">Select Time</string>
+    <string name="label_time_separator">:</string>
+
+    <string name="rating_format">⭐ %1$.1f</string>
+    <string name="review_count_format">(%1$d reviews)</string>
+    <string name="placeholder_restaurant_name">Restaurant Name</string>
+
+    <string name="label_guests">%1$d People</string>
 </resources>
